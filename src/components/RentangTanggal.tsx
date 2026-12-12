@@ -39,7 +39,7 @@ const tampil = (r?: DateRange) => `${fmt(r?.from)} – ${fmt(r?.to ?? r?.from)}`
 
 // Pemilih rentang tanggal (dipakai Hasil Akhir dan Sesi Kolekte). Klik 1 = tanggal awal, klik 2 = tanggal akhir.
 // Mengirim isian tersembunyi `dari` dan `sampai` (kosong bila "Semua tanggal", hanya jika boleh kosong).
-export default function RentangTanggal(props: { dari: string; sampai: string; bolehKosong?: boolean; label?: string }) {
+export default function RentangTanggal(props: { dari: string; sampai: string; bolehKosong?: boolean; label?: string; tetap?: boolean }) {
   const [range, setRange] = useState<DateRange | undefined>(props.dari ? { from: dt(props.dari), to: dt(props.sampai || props.dari) } : undefined);
   const [buka, setBuka] = useState(false);
   const [langkah, setLangkah] = useState<0 | 1>(0); // 0 = klik berikutnya jadi tanggal awal, 1 = jadi tanggal akhir
@@ -52,7 +52,7 @@ export default function RentangTanggal(props: { dari: string; sampai: string; bo
   };
   const ada = !!range?.from;
   return (
-    <div className="f" style={{ position: "relative", flex: "1 1 280px" }}>
+    <div className="f" style={{ position: "relative", flex: props.tetap ? "0 0 300px" : "1 1 280px" }}>
       <label>{props.label ?? "Rentang tanggal"}</label>
       <button
         type="button"
