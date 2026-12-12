@@ -11,6 +11,7 @@ const GROUPS: Group[] = [
     judul: "Kolekte",
     items: [
       { href: "/admin", label: "Sesi Kolekte", aktif: (p) => p === "/admin" || /^\/admin\/[0-9a-f-]{36}/.test(p) },
+      { href: "/admin/hasil", label: "Hasil Akhir", aktif: (p) => p.startsWith("/admin/hasil") },
     ],
   },
   {
