@@ -17,7 +17,6 @@ const GROUPS: Group[] = [
     judul: "Master Data",
     items: [
       { href: "/admin/master/lingkungan", label: "Lingkungan / Wilayah", aktif: (p) => p.startsWith("/admin/master/lingkungan") },
-      { href: "/admin/master/misa", label: "Misa", aktif: (p) => p.startsWith("/admin/master/misa") },
     ],
   },
   {
