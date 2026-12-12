@@ -10,6 +10,33 @@ type Mode = "semua" | "range" | "misa";
 const dt = (t: string) => { const [y, m, d] = t.split("-").map(Number); return new Date(y, m - 1, d); };
 const iso = (d?: Date) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "");
 const fmt = (d?: Date) => (d ? d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "…");
+const PRESET: { l: string; r: () => DateRange }[] = [
+  { l: "Hari ini", r: () => { const n = new Date(); return { from: n, to: n }; } },
+  { l: "7 hari terakhir", r: () => { const n = new Date(); const a = new Date(n); a.setDate(n.getDate() - 6); return { from: a, to: n }; } },
+  { l: "30 hari terakhir", r: () => { const n = new Date(); const a = new Date(n); a.setDate(n.getDate() - 29); return { from: a, to: n }; } },
+  { l: "Bulan ini", r: () => { const n = new Date(); return { from: new Date(n.getFullYear(), n.getMonth(), 1), to: n }; } },
+  { l: "Bulan lalu", r: () => { const n = new Date(); return { from: new Date(n.getFullYear(), n.getMonth() - 1, 1), to: new Date(n.getFullYear(), n.getMonth(), 0) }; } },
+];
+
+// Warna kalender mengikuti tema aplikasi (hijau).
+const TEMA = {
+  "--rdp-accent-color": "#1f7a3d",
+  "--rdp-accent-background-color": "#dff3e5",
+  "--rdp-range_middle-background-color": "#e7f4ea",
+  "--rdp-range_middle-color": "#17462b",
+  "--rdp-range_start-date-background-color": "#1f7a3d",
+  "--rdp-range_end-date-background-color": "#1f7a3d",
+  "--rdp-range_start-color": "#fff",
+  "--rdp-range_end-color": "#fff",
+  "--rdp-today-color": "#1f7a3d",
+  "--rdp-day-height": "42px",
+  "--rdp-day-width": "42px",
+  "--rdp-day_button-height": "40px",
+  "--rdp-day_button-width": "40px",
+  "--rdp-nav_button-height": "2.25rem",
+  "--rdp-nav_button-width": "2.25rem",
+} as React.CSSProperties;
+
 const tampil = (r?: DateRange) => `${fmt(r?.from)} – ${fmt(r?.to ?? r?.from)}`;
 
 // Filter Hasil Akhir: pilih satu cara saja — Rentang tanggal, atau Misa. "Semua" = tanpa filter.
@@ -38,16 +65,27 @@ export default function FilterHasil(props: {
           <input type="hidden" name="dari" value={iso(range?.from) || props.dari} />
           <input type="hidden" name="sampai" value={iso(range?.to ?? range?.from) || props.sampai} />
           {buka && (
-            <div style={{ position: "absolute", zIndex: 20, top: "100%", left: 0, background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 8, boxShadow: "0 8px 24px rgba(0,0,0,.15)" }}>
-              <DayPicker
-                mode="range"
-                locale={localeId}
-                selected={range}
-                onSelect={(r) => { setRange(r); if (r?.from && r?.to) setBuka(false); }}
-                defaultMonth={range?.from}
-                numberOfMonths={1}
-              />
-            </div>
+            <>
+              <div onClick={() => setBuka(false)} style={{ position: "fixed", inset: 0, zIndex: 19 }} />
+              <div style={{ ...TEMA, position: "absolute", zIndex: 20, top: "100%", left: 0, marginTop: 6, background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 12, boxShadow: "0 10px 28px rgba(0,0,0,.18)", width: "max-content", maxWidth: "calc(100vw - 24px)" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+                  {PRESET.map((p) => (
+                    <button key={p.l} type="button" className="sec" style={{ padding: "6px 10px", fontSize: ".85rem", borderRadius: 999 }}
+                      onClick={() => { setRange(p.r()); setBuka(false); }}>{p.l}</button>
+                  ))}
+                </div>
+                <DayPicker
+                  mode="range"
+                  locale={localeId}
+                  selected={range}
+                  onSelect={(r) => { setRange(r); if (r?.from && r?.to && r.from.getTime() !== r.to.getTime()) setBuka(false); }}
+                  defaultMonth={range?.from}
+                  numberOfMonths={1}
+                  weekStartsOn={1}
+                />
+                <div className="muted" style={{ marginTop: 6 }}>Klik tanggal awal, lalu tanggal akhir. Satu hari saja: klik tanggal yang sama dua kali.</div>
+              </div>
+            </>
           )}
         </div>
       )}
