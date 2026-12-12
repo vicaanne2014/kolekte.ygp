@@ -29,10 +29,10 @@ const TEMA = {
   "--rdp-range_start-color": "#fff",
   "--rdp-range_end-color": "#fff",
   "--rdp-today-color": "#1f7a3d",
-  "--rdp-day-height": "42px",
-  "--rdp-day-width": "42px",
-  "--rdp-day_button-height": "40px",
-  "--rdp-day_button-width": "40px",
+  "--rdp-day-height": "38px",
+  "--rdp-day-width": "38px",
+  "--rdp-day_button-height": "36px",
+  "--rdp-day_button-width": "36px",
   "--rdp-nav_button-height": "2.25rem",
   "--rdp-nav_button-width": "2.25rem",
 } as React.CSSProperties;
@@ -45,6 +45,16 @@ export default function FilterHasil(props: {
 }) {
   const [mode, setMode] = useState<Mode>(props.mode);
   const [buka, setBuka] = useState(false);
+  const [langkah, setLangkah] = useState<0 | 1>(0); // 0 = klik berikutnya jadi tanggal awal, 1 = jadi tanggal akhir
+  const bukaKalender = () => { setLangkah(0); setBuka((b) => !b); };
+  // Klik pertama = tanggal awal, klik kedua = tanggal akhir (bila lebih awal dari tanggal awal, keduanya ditukar).
+  const pilihHari = (hari: Date) => {
+    if (langkah === 0) { setRange({ from: hari, to: undefined }); setLangkah(1); return; }
+    const awal = range?.from ?? hari;
+    setRange(hari < awal ? { from: hari, to: awal } : { from: awal, to: hari });
+    setLangkah(0);
+    setBuka(false);
+  };
   const [range, setRange] = useState<DateRange | undefined>({ from: dt(props.dari), to: dt(props.sampai) });
   return (
     <form method="GET" className="card filters" style={{ overflow: "visible" }}>
@@ -59,7 +69,7 @@ export default function FilterHasil(props: {
       {mode === "range" && (
         <div className="f" style={{ position: "relative" }}>
           <label>Rentang tanggal</label>
-          <button type="button" className="sec" style={{ width: "100%", textAlign: "left" }} onClick={() => setBuka((b) => !b)}>
+          <button type="button" className="sec" style={{ width: "100%", textAlign: "left" }} onClick={bukaKalender}>
             {tampil(range)}
           </button>
           <input type="hidden" name="dari" value={iso(range?.from) || props.dari} />
@@ -67,7 +77,7 @@ export default function FilterHasil(props: {
           {buka && (
             <>
               <div onClick={() => setBuka(false)} style={{ position: "fixed", inset: 0, zIndex: 19 }} />
-              <div style={{ ...TEMA, position: "absolute", zIndex: 20, top: "100%", left: 0, marginTop: 6, background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 12, boxShadow: "0 10px 28px rgba(0,0,0,.18)", width: "max-content", maxWidth: "calc(100vw - 24px)" }}>
+              <div style={{ position: "absolute", zIndex: 20, top: "100%", left: 0, marginTop: 6, background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 12, boxShadow: "0 10px 28px rgba(0,0,0,.18)", width: "max-content", maxWidth: "calc(100vw - 24px)" }}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
                   {PRESET.map((p) => (
                     <button key={p.l} type="button" className="sec" style={{ padding: "6px 10px", fontSize: ".85rem", borderRadius: 999 }}
@@ -77,13 +87,15 @@ export default function FilterHasil(props: {
                 <DayPicker
                   mode="range"
                   locale={localeId}
+                  style={TEMA}
                   selected={range}
-                  onSelect={(r) => { setRange(r); if (r?.from && r?.to && r.from.getTime() !== r.to.getTime()) setBuka(false); }}
+                  onSelect={() => {}}
+                  onDayClick={pilihHari}
                   defaultMonth={range?.from}
                   numberOfMonths={1}
                   weekStartsOn={1}
                 />
-                <div className="muted" style={{ marginTop: 6 }}>Klik tanggal awal, lalu tanggal akhir. Satu hari saja: klik tanggal yang sama dua kali.</div>
+                <div className="muted" style={{ marginTop: 6 }}>{langkah === 0 ? "Klik tanggal awal." : "Sekarang klik tanggal akhir."} Satu hari saja: klik tanggal yang sama dua kali.</div>
               </div>
             </>
           )}
