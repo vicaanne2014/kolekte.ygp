@@ -6,7 +6,7 @@ import { requirePwa } from "@/lib/pwa-auth";
 import { tentukanMisa } from "@/lib/misa";
 import { labelTanggal } from "@/lib/jadwal-misa";
 import { KATEGORI_LABEL } from "@/lib/kolekte";
-import NameField from "@/components/NameField";
+import EditLink from "@/components/EditLink";
 import LinesTable from "@/components/LinesTable";
 import ReviewForm, { type ReviewItem } from "@/components/ReviewForm";
 import Msg from "@/components/Msg";
@@ -27,7 +27,7 @@ export default async function ReviewPage({
   const { misa } = await tentukanMisa();
   const tanggal = misa.tanggal;
   const misaOtomatis = misa.nama;
-  const ready = !!nama;
+  const ready = true; // langsung terdeteksi: daftar tampil tanpa menekan tombol
 
   let sessions: any[] = [];
   if (ready) {
@@ -56,7 +56,7 @@ export default async function ReviewPage({
             <div className="muted">Dibuat oleh {x.created_by_name}</div>
             <LinesTable lines={x.section_line ?? []} />
             <div className="row total" style={{ margin: "8px 0" }}><span>Subtotal</span><span>{rp(x.subtotal)}</span></div>
-            <Link href={`/review/edit/${x.id}?nama=${encodeURIComponent(nama)}`} className="btn sec">Edit dulu</Link>
+            <EditLink id={x.id} />
           </div>
         ),
       });
@@ -71,15 +71,13 @@ export default async function ReviewPage({
       <div className="muted" style={{ marginBottom: 12 }}>{me.nama}</div>
       <Msg e={sp.e} ok={sp.ok} />
 
-      <form method="GET" action="/review" className="card">
+      <div className="card">
         <label>Tanggal</label>
         <input value={labelTanggal(tanggal)} readOnly />
         <label>Misa</label>
         <input value={misaOtomatis} readOnly />
         {misa.kategori && <div className="muted" style={{ marginTop: 6 }}>Terdeteksi: {KATEGORI_LABEL[misa.kategori]} · {misa.jam}</div>}
-        <NameField label="Nama Anda (pereview)" defaultValue={nama} />
-        <div className="actions"><button type="submit">Tampilkan</button></div>
-      </form>
+      </div>
 
       {ready && sessions.length === 0 && <p className="muted">Belum ada data untuk misa dan tanggal ini.</p>}
 

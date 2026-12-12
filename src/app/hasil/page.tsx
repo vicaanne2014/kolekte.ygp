@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/admin";
 import { requirePwa } from "@/lib/pwa-auth";
-import { daftarNamaMisa } from "@/lib/misa";
+import { tentukanMisa } from "@/lib/misa";
+import { labelTanggal } from "@/lib/jadwal-misa";
 import { KATEGORI_LABEL, KATEGORI_MISA, SECTIONS, STATUS_LABEL, rp } from "@/lib/kolekte";
 import RekapKantong from "@/components/RekapKantong";
 
@@ -11,28 +12,19 @@ export const dynamic = "force-dynamic";
 // Misa berjenis MINGGU dipecah per Sabtu Sore / Minggu 1 / Minggu 2, tetapi hanya kategori yang dibuat lingkungan ini
 // yang tampil. Jumat Pertama tanpa kolom kategori.
 // Laporan lintas lingkungan hanya ada di Back Office. Finalisasi (Closed) oleh Admin Keuangan.
-export default async function HasilPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ tanggal?: string; misa?: string }>;
-}) {
+export default async function HasilPage() {
   const me = await requirePwa();
-  const sp = await searchParams;
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
-  const tanggal = sp.tanggal || today;
 
-  const misas = await daftarNamaMisa(me.id);
-
-  let sessions: any[] = [];
-  if (sp.misa) {
-    const { data } = await db
-      .from("kolekte_session")
-      .select("id,kategori,status,grand_total,section(tipe,status,subtotal,section_line(nilai,qty,nilai_baris))")
-      .eq("tanggal", tanggal)
-      .eq("misa_nama", sp.misa)
-      .eq("lingkungan_id", me.id);
-    sessions = data ?? [];
-  }
+  // Langsung terdeteksi (sama dengan creator dan review): tanggal + misa otomatis, hanya data lingkungan ini.
+  const { misa } = await tentukanMisa();
+  const tanggal = misa.tanggal;
+  const { data } = await db
+    .from("kolekte_session")
+    .select("id,kategori,status,grand_total,section(tipe,status,subtotal,section_line(nilai,qty,nilai_baris))")
+    .eq("tanggal", tanggal)
+    .eq("misa_nama", misa.nama)
+    .eq("lingkungan_id", me.id);
+  const sessions: any[] = data ?? [];
 
   // Hanya sesi yang benar-benar dibuat lingkungan ini yang tampil. Kategori yang tidak dibuat
   // (mis. Sabtu Sore/Minggu 2 milik lingkungan lain) tidak muncul, bahkan sebagai "Belum ada data".
@@ -60,22 +52,18 @@ export default async function HasilPage({
       <h1>Hasil Akhir</h1>
       <div className="muted" style={{ marginBottom: 12 }}>{me.nama}</div>
 
-      <form method="GET" action="/hasil" className="card" style={{ maxWidth: 640 }}>
-        <label htmlFor="tanggal">Tanggal</label>
-        <input id="tanggal" name="tanggal" type="date" required defaultValue={tanggal} />
-        <label htmlFor="misa">Misa</label>
-        <select id="misa" name="misa" required defaultValue={sp.misa ?? ""}>
-          <option value="" disabled>Pilih misa…</option>
-          {misas.map((m) => <option key={m} value={m}>{m}</option>)}
-        </select>
-        <div className="actions"><button type="submit">Tampilkan</button></div>
-      </form>
+      <div className="card">
+        <label>Tanggal</label>
+        <input value={labelTanggal(tanggal)} readOnly />
+        <label>Misa</label>
+        <input value={misa.nama} readOnly />
+      </div>
 
-      {sp.misa && sessions.length === 0 && <p className="muted">Belum ada data untuk misa dan tanggal ini.</p>}
+      {sessions.length === 0 && <p className="muted">Belum ada data untuk misa dan tanggal ini.</p>}
 
       {sessions.length > 0 && (
         <>
-          <h2>{tanggal} · {sp.misa}</h2>
+          <h2>{labelTanggal(tanggal)} · {misa.nama}</h2>
           <div className="card">
             <div className="row total" style={{ fontSize: "1.2rem" }}><span>Total {me.nama}</span><span>{rp(total)}</span></div>
             <div className="muted">

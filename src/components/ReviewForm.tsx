@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import NameField from "./NameField";
 
 export type ReviewItem = { id: string; title: string; node: ReactNode };
 
@@ -20,7 +21,7 @@ export default function ReviewForm(props: {
 
   return (
     <form action={props.action}>
-      <input type="hidden" name="nama" value={props.nama} />
+      <NameField label="Nama Anda (pereview)" defaultValue={props.nama} />
       <input type="hidden" name="tanggal" value={props.tanggal} />
       <input type="hidden" name="misa" value={props.misa} />
       {[...checked].map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
