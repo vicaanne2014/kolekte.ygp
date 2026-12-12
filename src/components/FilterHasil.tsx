@@ -29,10 +29,10 @@ const TEMA = {
   "--rdp-range_start-color": "#fff",
   "--rdp-range_end-color": "#fff",
   "--rdp-today-color": "#1f7a3d",
-  "--rdp-day-height": "38px",
-  "--rdp-day-width": "38px",
-  "--rdp-day_button-height": "36px",
-  "--rdp-day_button-width": "36px",
+  "--rdp-day-height": "44px",
+  "--rdp-day-width": "44px",
+  "--rdp-day_button-height": "42px",
+  "--rdp-day_button-width": "42px",
   "--rdp-nav_button-height": "2.25rem",
   "--rdp-nav_button-width": "2.25rem",
 } as React.CSSProperties;
@@ -77,10 +77,10 @@ export default function FilterHasil(props: {
           {buka && (
             <>
               <div onClick={() => setBuka(false)} style={{ position: "fixed", inset: 0, zIndex: 19 }} />
-              <div style={{ position: "absolute", zIndex: 20, top: "100%", left: 0, marginTop: 6, background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 12, boxShadow: "0 10px 28px rgba(0,0,0,.18)", width: "max-content", maxWidth: "calc(100vw - 24px)" }}>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+              <div style={{ position: "absolute", zIndex: 20, top: "100%", left: 0, marginTop: 6, background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 12, boxShadow: "0 10px 28px rgba(0,0,0,.18)", boxSizing: "border-box", width: 344, maxWidth: "calc(100vw - 24px)" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
                   {PRESET.map((p) => (
-                    <button key={p.l} type="button" className="sec" style={{ padding: "6px 10px", fontSize: ".85rem", borderRadius: 999 }}
+                    <button key={p.l} type="button" className="sec" style={{ padding: "5px 10px", fontSize: ".82rem", borderRadius: 999 }}
                       onClick={() => { setRange(p.r()); setBuka(false); }}>{p.l}</button>
                   ))}
                 </div>
@@ -95,7 +95,6 @@ export default function FilterHasil(props: {
                   numberOfMonths={1}
                   weekStartsOn={1}
                 />
-                <div className="muted" style={{ marginTop: 6 }}>{langkah === 0 ? "Klik tanggal awal." : "Sekarang klik tanggal akhir."} Satu hari saja: klik tanggal yang sama dua kali.</div>
               </div>
             </>
           )}
