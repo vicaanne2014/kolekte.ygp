@@ -89,14 +89,17 @@ export default async function ReviewPage({
           ) : (
             <p className="muted">Tidak ada bagian yang menunggu review.</p>
           )}
-          {others.length > 0 && (
-            <div className="card">
-              <strong>Belum bisa direview / sudah selesai</strong>
-              {others.map((o) => (
+          {[
+            { judul: "Sudah selesai", list: others.filter((o) => o.status === "APPROVED") },
+            { judul: "Belum bisa direview", list: others.filter((o) => o.status !== "APPROVED") },
+          ].map((g) => g.list.length > 0 && (
+            <div className="card" key={g.judul}>
+              <strong>{g.judul}</strong>
+              {g.list.map((o) => (
                 <div className="row" key={o.key}><span>{o.title}</span><span className={`badge ${o.status}`}>{STATUS_LABEL[o.status]}</span></div>
               ))}
             </div>
-          )}
+          ))}
         </>
       )}
     </main>
