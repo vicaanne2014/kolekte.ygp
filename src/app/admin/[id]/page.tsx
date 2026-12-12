@@ -59,7 +59,6 @@ export default async function AdminSession({
               {reviews.some((r: any) => r.aksi === "EDIT") && <> · Diedit oleh {[...new Set(reviews.filter((r: any) => r.aksi === "EDIT").map((r: any) => r.reviewer_name))].join(", ")}</>}
             </div>
             <LinesTable lines={x.section_line ?? []} />
-            <div className="row total"><span>Subtotal {label}</span><span>{rp(x.subtotal)}</span></div>
           </div>
         );
       })}

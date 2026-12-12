@@ -55,7 +55,6 @@ export default async function ReviewPage({
           <div>
             <div className="muted">Dibuat oleh {x.created_by_name}</div>
             <LinesTable lines={x.section_line ?? []} />
-            <div className="row total" style={{ margin: "8px 0" }}><span>Subtotal</span><span>{rp(x.subtotal)}</span></div>
             <EditLink id={x.id} />
           </div>
         ),
