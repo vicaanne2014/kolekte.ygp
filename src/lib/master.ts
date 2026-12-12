@@ -13,7 +13,6 @@ export type MasterDef = {
   table: string;
   fields: Field[];
   order: { col: string; asc: boolean }[];
-  newestFirst?: boolean; // urut terbaru di atas (tanpa urutan manual); tabel harus tanpa kolom rahasia
 };
 
 export const MASTER: Record<string, MasterDef> = {

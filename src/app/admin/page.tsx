@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/admin";
 import { requireBo } from "@/lib/auth";
-import { ambilMisa } from "@/lib/misa";
+import { daftarNamaMisa } from "@/lib/misa";
 import { KATEGORI_LABEL, STATUS_LABEL, misaLabel, rp } from "@/lib/kolekte";
 import Msg from "@/components/Msg";
 
@@ -20,23 +20,23 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   const qRaw = (sp.q ?? "").trim();
   const status = STATUS_SESI.includes(sp.status ?? "") ? sp.status! : "";
   const l = UUID.test(sp.l ?? "") ? sp.l! : "";
-  const m = UUID.test(sp.m ?? "") ? sp.m! : "";
+  const m = (sp.m ?? "").trim().slice(0, 80);
   const dari = TGL.test(sp.dari ?? "") ? sp.dari! : "";
   const sampai = TGL.test(sp.sampai ?? "") ? sp.sampai! : "";
 
   const [{ data: daftarLing }, daftarMisa] = await Promise.all([
     db.from("lingkungan").select("id,nama").order("urutan").order("nama"),
-    ambilMisa(),
+    daftarNamaMisa(),
   ]);
 
   let query = db
     .from("kolekte_session")
-    .select("id,tanggal,kategori,status,grand_total,created_by_name,lingkungan(nama),misa(nama)")
+    .select("id,tanggal,kategori,status,grand_total,created_by_name,lingkungan(nama)")
     .order("tanggal", { ascending: false })
     .limit(500);
   if (status) query = query.eq("status", status);
   if (l) query = query.eq("lingkungan_id", l);
-  if (m) query = query.eq("misa_id", m);
+  if (m) query = query.eq("misa_nama", m);
   if (dari) query = query.gte("tanggal", dari);
   if (sampai) query = query.lte("tanggal", sampai);
   const { data } = await query;
@@ -45,7 +45,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   if (qRaw) {
     const q = qRaw.toLowerCase();
     rows = rows.filter((s) =>
-      [s.lingkungan?.nama, s.misa?.nama, KATEGORI_LABEL[s.kategori] ?? "", s.created_by_name, s.tanggal]
+      [s.lingkungan?.nama, s.misa_nama, KATEGORI_LABEL[s.kategori] ?? "", s.created_by_name, s.tanggal]
         .join(" ").toLowerCase().includes(q)
     );
   }
@@ -83,7 +83,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           <label htmlFor="m">Misa</label>
           <select id="m" name="m" defaultValue={m}>
             <option value="">Semua</option>
-            {daftarMisa.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}
+            {daftarMisa.map((x) => <option key={x} value={x}>{x}</option>)}
           </select>
         </div>
         <div className="f">
@@ -110,7 +110,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
               <tr key={s.id}>
                 <td>{s.tanggal}</td>
                 <td>{s.lingkungan?.nama}</td>
-                <td>{misaLabel(s.misa?.nama, s.kategori)}</td>
+                <td>{misaLabel(s.misa_nama, s.kategori)}</td>
                 <td><span className={`badge ${s.status}`}>{STATUS_LABEL[s.status]}</span></td>
                 <td className="num">{rp(s.grand_total)}</td>
                 <td><Link href={`/admin/${s.id}`} className="btn sm sec">Buka</Link></td>

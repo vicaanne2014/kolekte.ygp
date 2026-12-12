@@ -19,7 +19,7 @@ export default async function AdminSession({
   const { id } = await params;
   const { e } = await searchParams;
 
-  const { data: s } = await db.from("kolekte_session").select("*, misa(nama), lingkungan(nama)").eq("id", id).maybeSingle();
+  const { data: s } = await db.from("kolekte_session").select("*, lingkungan(nama)").eq("id", id).maybeSingle();
   if (!s) notFound();
   const { data: secs } = await db
     .from("section")
@@ -38,7 +38,7 @@ export default async function AdminSession({
       </div>
       <Msg e={e} />
       <div className="card">
-        <div>{s.tanggal} · {misaLabel(s.misa?.nama, s.kategori)}</div>
+        <div>{s.tanggal} · {misaLabel(s.misa_nama, s.kategori)}</div>
         <div className="muted">Sesi dibuka oleh {s.created_by_name}</div>
         <div className="row total" style={{ marginTop: 8, fontSize: "1.2rem" }}><span>Total Keseluruhan</span><span>{rp(s.grand_total)}</span></div>
       </div>

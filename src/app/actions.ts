@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/admin";
 import { authClient, requireBo } from "@/lib/auth";
 import { isTipe } from "@/lib/kolekte";
-import { tentukanMisa, pastikanMisa } from "@/lib/misa";
+import { tentukanMisa } from "@/lib/misa";
 import { endPwaSession, requirePwa, startPwaSession } from "@/lib/pwa-auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -72,12 +72,10 @@ export async function startSession(f: FormData) {
   // Tanggal, misa, dan kategori ditentukan server (bukan dari form).
   const { misa: m } = await tentukanMisa();
   if (!m || !m.nama) back("/", "MISA_INVALID");
-  const misaId = await pastikanMisa(m.nama, m.jenis);
-  if (!misaId) back("/", "MISA_INVALID");
   const { data, error } = await db.rpc("open_session", {
     p_lingkungan: me.id,
     p_tanggal: m.tanggal,
-    p_misa: misaId,
+    p_misa: m.nama,
     p_kategori: m.kategori,
     p_nama: str(f, "nama"),
   });
@@ -160,12 +158,12 @@ export async function reviewEdit(f: FormData) {
 
   const { data } = await db
     .from("section")
-    .select("kolekte_session(tanggal,misa_id)")
+    .select("kolekte_session(tanggal,misa_nama)")
     .eq("id", section)
     .maybeSingle();
   const s: any = (data as any)?.kolekte_session;
   if (!s) redirect("/review");
-  redirect(`${reviewPath(s.tanggal, s.misa_id, nama)}&ok=edit`);
+  redirect(`${reviewPath(s.tanggal, s.misa_nama, nama)}&ok=edit`);
 }
 
 // ---------- Back Office ----------

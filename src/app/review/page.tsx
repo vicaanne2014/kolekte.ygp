@@ -3,7 +3,7 @@ import { db } from "@/lib/admin";
 import { SECTIONS, STATUS_LABEL, rp, sesiNama } from "@/lib/kolekte";
 import { approveSections } from "@/app/actions";
 import { requirePwa } from "@/lib/pwa-auth";
-import { ambilMisa } from "@/lib/misa";
+import { daftarNamaMisa } from "@/lib/misa";
 import NameField from "@/components/NameField";
 import LinesTable from "@/components/LinesTable";
 import ReviewForm, { type ReviewItem } from "@/components/ReviewForm";
@@ -23,17 +23,17 @@ export default async function ReviewPage({
   const tanggal = sp.tanggal || today;
   const nama = (sp.nama ?? "").trim();
 
-  const misas = await ambilMisa({ aktif: true });
+  const misas = await daftarNamaMisa(me.id);
   const ready = !!(sp.tanggal && sp.misa && nama);
 
   let sessions: any[] = [];
   if (ready) {
     const base = db
       .from("kolekte_session")
-      .select("id,kategori,misa(nama),section(id,tipe,status,subtotal,created_by_name,section_line(nilai,qty,nilai_baris))")
+      .select("id,kategori,misa_nama,section(id,tipe,status,subtotal,created_by_name,section_line(nilai,qty,nilai_baris))")
       .eq("tanggal", tanggal)
       .eq("lingkungan_id", me.id);
-    const { data } = await base.eq("misa_id", sp.misa!).order("created_at");
+    const { data } = await base.eq("misa_nama", sp.misa!).order("created_at");
     sessions = data ?? [];
   }
 
@@ -59,7 +59,7 @@ export default async function ReviewPage({
       });
     }
 
-  const misaNama = sessions[0] ? sessions[0].misa?.nama ?? "" : "";
+  const misaNama = sessions[0] ? sessions[0].misa_nama ?? "" : "";
 
   return (
     <main>
@@ -74,7 +74,7 @@ export default async function ReviewPage({
         <label htmlFor="misa">Misa</label>
         <select id="misa" name="misa" required defaultValue={sp.misa ?? ""}>
           <option value="" disabled>Pilih misa…</option>
-          {misas?.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}
+          {misas.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
         <NameField label="Nama Anda (pereview)" defaultValue={nama} />
         <div className="actions"><button type="submit">Tampilkan</button></div>

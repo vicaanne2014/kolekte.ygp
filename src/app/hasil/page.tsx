@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/admin";
 import { requirePwa } from "@/lib/pwa-auth";
-import { ambilMisa } from "@/lib/misa";
+import { daftarNamaMisa } from "@/lib/misa";
 import { KATEGORI_LABEL, KATEGORI_MISA, SECTIONS, STATUS_LABEL, rp } from "@/lib/kolekte";
 import RekapKantong from "@/components/RekapKantong";
 
@@ -21,8 +21,7 @@ export default async function HasilPage({
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
   const tanggal = sp.tanggal || today;
 
-  const misas = await ambilMisa({ aktif: true });
-  const misa = misas?.find((m) => m.id === sp.misa);
+  const misas = await daftarNamaMisa(me.id);
 
   let sessions: any[] = [];
   if (sp.misa) {
@@ -30,7 +29,7 @@ export default async function HasilPage({
       .from("kolekte_session")
       .select("id,kategori,status,grand_total,section(tipe,status,subtotal,section_line(nilai,qty,nilai_baris))")
       .eq("tanggal", tanggal)
-      .eq("misa_id", sp.misa)
+      .eq("misa_nama", sp.misa)
       .eq("lingkungan_id", me.id);
     sessions = data ?? [];
   }
@@ -39,7 +38,7 @@ export default async function HasilPage({
   // (mis. Sabtu Sore/Minggu 2 milik lingkungan lain) tidak muncul, bahkan sebagai "Belum ada data".
   const urutan: string[] = KATEGORI_MISA.map((k) => k.v);
   const rows = [...sessions].sort((a, b) => urutan.indexOf(a.kategori ?? "") - urutan.indexOf(b.kategori ?? ""));
-  const pakaiKategori = misa?.jenis !== "JUMAT_PERTAMA";
+  const pakaiKategori = sessions.some((s) => s.kategori);
 
   const total = sessions.reduce((t, s) => t + Number(s.grand_total), 0);
   const closed = sessions.filter((s) => s.status === "CLOSED");
@@ -67,7 +66,7 @@ export default async function HasilPage({
         <label htmlFor="misa">Misa</label>
         <select id="misa" name="misa" required defaultValue={sp.misa ?? ""}>
           <option value="" disabled>Pilih misa…</option>
-          {misas?.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}
+          {misas.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
         <div className="actions"><button type="submit">Tampilkan</button></div>
       </form>
@@ -76,7 +75,7 @@ export default async function HasilPage({
 
       {sessions.length > 0 && (
         <>
-          <h2>{tanggal} · {misa?.nama}</h2>
+          <h2>{tanggal} · {sp.misa}</h2>
           <div className="card">
             <div className="row total" style={{ fontSize: "1.2rem" }}><span>Total {me.nama}</span><span>{rp(total)}</span></div>
             <div className="muted">

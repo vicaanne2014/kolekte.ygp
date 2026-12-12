@@ -11,10 +11,3 @@ export async function liturgiPada(tanggal: string): Promise<Liturgi | null> {
   if (rom) return { nama: rom.celebration_name, warna: rom.liturgical_color, sumber: "romcal" };
   return null;
 }
-
-// "Hari Minggu Biasa XXI" -> "minggu biasa xxi" untuk dicocokkan dengan master Misa.
-export const normalisasi = (s: string) => s.toLowerCase().replace(/^hari\s+/, "").replace(/\s+/g, " ").trim();
-export const cocok = (master: string, liturgi: string) => {
-  const a = normalisasi(master), b = normalisasi(liturgi);
-  return a === b || a.includes(b) || b.includes(a);
-};

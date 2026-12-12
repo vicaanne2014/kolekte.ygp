@@ -24,13 +24,13 @@ export default async function ReviewEditPage({
 
   const { data: sec } = await db
     .from("section")
-    .select("id,tipe,status,is_empty,created_by_name,kolekte_session(tanggal,misa_id,lingkungan_id)")
+    .select("id,tipe,status,is_empty,created_by_name,kolekte_session(tanggal,misa_nama,lingkungan_id)")
     .eq("id", sectionId)
     .maybeSingle();
   if (!sec || !isTipe(sec.tipe)) notFound();
   const sess: any = (sec as any).kolekte_session;
   if (sess.lingkungan_id !== me.id) notFound();
-  const back = `/review?tanggal=${sess.tanggal}&misa=${sess.misa_id}&nama=${encodeURIComponent(nama)}`;
+  const back = `/review?tanggal=${sess.tanggal}&misa=${encodeURIComponent(sess.misa_nama)}&nama=${encodeURIComponent(nama)}`;
   const label = SECTIONS.find((s) => s.tipe === sec.tipe)!.label;
 
   const { data: lines } = await db
