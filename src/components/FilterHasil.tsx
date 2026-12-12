@@ -12,7 +12,7 @@ export default function FilterHasil(props: {
   const [mode, setMode] = useState<Mode>(props.mode);
   return (
     <form method="GET" className="card filters" style={{ overflow: "visible" }}>
-      <div className="f" style={{ flex: "0 0 220px" }}>
+      <div className="f" style={{ flex: "1 1 200px" }}>
         <label htmlFor="mode">Filter berdasarkan</label>
         <select id="mode" name="mode" value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
           <option value="semua">Semua (tanpa filter)</option>
@@ -20,9 +20,9 @@ export default function FilterHasil(props: {
           <option value="misa">Misa</option>
         </select>
       </div>
-      {mode === "range" && <RentangTanggal tetap key={`${props.dari}|${props.sampai}`} dari={props.dari} sampai={props.sampai} />}
+      {mode === "range" && <RentangTanggal key={`${props.dari}|${props.sampai}`} dari={props.dari} sampai={props.sampai} />}
       {mode === "misa" && (
-        <div className="f" style={{ flex: "0 1 420px" }}>
+        <div className="f" style={{ flex: "2 1 300px" }}>
           <label htmlFor="misa">Misa</label>
           <select id="misa" name="misa" required defaultValue={props.misa}>
             <option value="" disabled>Pilih misa…</option>
@@ -30,7 +30,7 @@ export default function FilterHasil(props: {
           </select>
         </div>
       )}
-      <div className="go">
+      <div className="go" style={{ flex: "none" }}>
         <button type="submit">Tampilkan</button>
         <a className="btn sec" href="/admin/hasil?mode=semua">Reset</a>
         <a className="btn sec" href={props.excelBase}>Unduh Excel</a>
