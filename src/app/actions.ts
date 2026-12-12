@@ -68,10 +68,24 @@ async function sectionsOwnedBy(ids: string[], lingkunganId: string) {
 
 export async function startSession(f: FormData) {
   const me = await requirePwa();
+  let misa = str(f, "misa");
+  // Misa hasil deteksi kalender liturgi yang belum ada di master: buat (atau pakai yang sudah ada) lalu lanjut.
+  if (misa.startsWith("NEW:")) {
+    const [, jenis, ...sisa] = misa.split(":");
+    const nama = sisa.join(":").trim();
+    if (!["MINGGU", "JUMAT_PERTAMA"].includes(jenis) || nama.length < 3 || nama.length > 80) back("/", "MISA_INVALID");
+    const ada = await db.from("misa").select("id").eq("nama", nama).maybeSingle();
+    if (ada.data?.id) misa = ada.data.id;
+    else {
+      const ins = await db.from("misa").insert({ nama, jenis }).select("id").single();
+      if (ins.error || !ins.data) back("/", "MISA_INVALID");
+      misa = ins.data.id;
+    }
+  }
   const { data, error } = await db.rpc("open_session", {
     p_lingkungan: me.id,
     p_tanggal: str(f, "tanggal"),
-    p_misa: str(f, "misa"),
+    p_misa: misa,
     p_kategori: str(f, "kategori") || null,
     p_nama: str(f, "nama"),
   });
