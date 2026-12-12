@@ -3,7 +3,9 @@ import { db } from "@/lib/admin";
 import { SECTIONS, STATUS_LABEL, rp, sesiNama } from "@/lib/kolekte";
 import { approveSections } from "@/app/actions";
 import { requirePwa } from "@/lib/pwa-auth";
-import { daftarNamaMisa } from "@/lib/misa";
+import { tentukanMisa } from "@/lib/misa";
+import { labelTanggal } from "@/lib/jadwal-misa";
+import { KATEGORI_LABEL } from "@/lib/kolekte";
 import NameField from "@/components/NameField";
 import LinesTable from "@/components/LinesTable";
 import ReviewForm, { type ReviewItem } from "@/components/ReviewForm";
@@ -11,7 +13,7 @@ import Msg from "@/components/Msg";
 
 export const dynamic = "force-dynamic";
 
-// Alur reviewer: pilih misa hari itu → isi nama → daftar detail → centang semua → approve (atau edit dulu).
+// Alur reviewer: misa/tanggal otomatis sama dengan creator (hanya baca) → isi nama → daftar detail → centang semua → approve (atau edit dulu).
 export default async function ReviewPage({
   searchParams,
 }: {
@@ -19,12 +21,13 @@ export default async function ReviewPage({
 }) {
   const me = await requirePwa();
   const sp = await searchParams;
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
-  const tanggal = sp.tanggal || today;
   const nama = (sp.nama ?? "").trim();
 
-  const misas = await daftarNamaMisa(me.id);
-  const ready = !!(sp.tanggal && sp.misa && nama);
+  // Sama dengan creator: tanggal dan misa ditentukan otomatis dari hari/jam + kalender liturgi.
+  const { misa } = await tentukanMisa();
+  const tanggal = misa.tanggal;
+  const misaOtomatis = misa.nama;
+  const ready = !!nama;
 
   let sessions: any[] = [];
   if (ready) {
@@ -33,7 +36,7 @@ export default async function ReviewPage({
       .select("id,kategori,misa_nama,section(id,tipe,status,subtotal,created_by_name,section_line(nilai,qty,nilai_baris))")
       .eq("tanggal", tanggal)
       .eq("lingkungan_id", me.id);
-    const { data } = await base.eq("misa_nama", sp.misa!).order("created_at");
+    const { data } = await base.eq("misa_nama", misaOtomatis).order("created_at");
     sessions = data ?? [];
   }
 
@@ -69,13 +72,11 @@ export default async function ReviewPage({
       <Msg e={sp.e} ok={sp.ok} />
 
       <form method="GET" action="/review" className="card">
-        <label htmlFor="tanggal">Tanggal</label>
-        <input id="tanggal" name="tanggal" type="date" required defaultValue={tanggal} />
-        <label htmlFor="misa">Misa</label>
-        <select id="misa" name="misa" required defaultValue={sp.misa ?? ""}>
-          <option value="" disabled>Pilih misa…</option>
-          {misas.map((m) => <option key={m} value={m}>{m}</option>)}
-        </select>
+        <label>Tanggal</label>
+        <input value={labelTanggal(tanggal)} readOnly />
+        <label>Misa</label>
+        <input value={misaOtomatis} readOnly />
+        {misa.kategori && <div className="muted" style={{ marginTop: 6 }}>Terdeteksi: {KATEGORI_LABEL[misa.kategori]} · {misa.jam}</div>}
         <NameField label="Nama Anda (pereview)" defaultValue={nama} />
         <div className="actions"><button type="submit">Tampilkan</button></div>
       </form>
@@ -86,7 +87,7 @@ export default async function ReviewPage({
         <>
           <h2>{tanggal} · {misaNama}</h2>
           {items.length > 0 ? (
-            <ReviewForm action={approveSections} items={items} nama={nama} tanggal={tanggal} misa={sp.misa!} />
+            <ReviewForm action={approveSections} items={items} nama={nama} tanggal={tanggal} misa={misaOtomatis} />
           ) : (
             <p className="muted">Tidak ada bagian yang menunggu review.</p>
           )}
