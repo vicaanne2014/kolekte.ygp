@@ -87,7 +87,7 @@ export async function GET(req: Request) {
   }
 
   const buf = await wb.xlsx.writeBuffer();
-  const nama = `laporan-kolekte_${f.dari}_${f.sampai}.xlsx`;
+  const nama = `hasil-kolekte_${f.mode === "range" ? `${f.dari}_${f.sampai}` : f.mode === "misa" ? "misa" : "semua"}.xlsx`;
   return new Response(buf as ArrayBuffer, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

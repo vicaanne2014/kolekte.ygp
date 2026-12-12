@@ -6,6 +6,7 @@ import { labelTanggal } from "@/lib/jadwal-misa";
 import { filterLaporan, muatSesi, type LaporanSP } from "@/lib/laporan";
 import { KATEGORI_LABEL, KATEGORI_MISA, SECTIONS, STATUS_LABEL, rp } from "@/lib/kolekte";
 import RekapKantong from "@/components/RekapKantong";
+import FilterHasil from "@/components/FilterHasil";
 
 export const dynamic = "force-dynamic";
 
@@ -18,15 +19,8 @@ export default async function HasilAkhir({ searchParams }: { searchParams: Promi
   await requireBo();
   const sp = await searchParams;
   const { misa: auto } = await tentukanMisa();
-  const adaFilter = !!(sp.dari || sp.sampai || sp.misa || sp.l || sp.final);
-  const f = filterLaporan(adaFilter ? sp : { dari: auto.tanggal, sampai: auto.tanggal, misa: auto.nama });
-  const { dari, sampai, misa, l, hanyaFinal } = f;
-
-  const [{ data: daftarLing }, daftarMisa0] = await Promise.all([
-    db.from("lingkungan").select("id,nama").order("urutan").order("nama"),
-    daftarNamaMisa(),
-  ]);
-
+  const f = filterLaporan(sp, auto.nama);
+  const daftarMisa0 = await daftarNamaMisa();
   const daftarMisa = daftarMisa0.includes(auto.nama) ? daftarMisa0 : [auto.nama, ...daftarMisa0];
   const sessions = await muatSesi(f);
 
@@ -78,51 +72,24 @@ export default async function HasilAkhir({ searchParams }: { searchParams: Promi
     <main className="wide">
       <div className="toolbar"><h1>Hasil Akhir</h1></div>
 
-      <form method="GET" className="card filters">
-        <div className="f">
-          <label htmlFor="dari">Dari tanggal</label>
-          <input id="dari" name="dari" type="date" defaultValue={dari} />
-        </div>
-        <div className="f">
-          <label htmlFor="sampai">Sampai tanggal</label>
-          <input id="sampai" name="sampai" type="date" defaultValue={sampai} />
-        </div>
-        <div className="f wide">
-          <label htmlFor="misa">Misa</label>
-          <select id="misa" name="misa" defaultValue={misa}>
-            <option value="">Semua misa</option>
-            {daftarMisa.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-        </div>
-        <div className="f">
-          <label htmlFor="l">Lingkungan</label>
-          <select id="l" name="l" defaultValue={l}>
-            <option value="">Semua</option>
-            {daftarLing?.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}
-          </select>
-        </div>
-        <div className="f">
-          <label htmlFor="final">Status</label>
-          <select id="final" name="final" defaultValue={hanyaFinal ? "1" : ""}>
-            <option value="">Semua sesi</option>
-            <option value="1">Hanya final (Closed)</option>
-          </select>
-        </div>
-        <div className="f"><button type="submit">Tampilkan</button></div>
-        <div className="f">
-          <a className="btn sec" href={`/admin/hasil/excel?${new URLSearchParams({ dari, sampai, misa, l, final: hanyaFinal ? "1" : "" }).toString()}`}>Unduh Excel</a>
-        </div>
-      </form>
+      <FilterHasil
+        mode={f.mode} dari={f.dari} sampai={f.sampai} misa={f.misa} daftarMisa={daftarMisa}
+        excelBase={`/admin/hasil/excel?${new URLSearchParams({ mode: f.mode, dari: f.dari, sampai: f.sampai, misa: f.misa }).toString()}`}
+      />
 
-      <p className="muted">{labelTanggal(dari)} s/d {labelTanggal(sampai)}{misa ? ` · ${misa}` : " · semua misa"}</p>
+      <p className="muted">
+        {f.mode === "semua" && "Semua data (tanpa filter)"}
+        {f.mode === "range" && `${labelTanggal(f.dari)} s/d ${labelTanggal(f.sampai)}`}
+        {f.mode === "misa" && `Misa: ${f.misa}`}
+      </p>
 
       {sessions.length === 0 ? (
-        <p className="muted">Tidak ada data pada rentang dan filter ini.</p>
+        <p className="muted">Tidak ada data untuk filter ini.</p>
       ) : (
         <>
           <div className="card">
             <div className="row total" style={{ fontSize: "1.2rem" }}><span>Total kolekte</span><span>{rp(semua.total)}</span></div>
-            <div className="muted">{semua.sesi} sesi dari {barisMisa.length} misa{hanyaFinal ? " (hanya final)" : ""}.</div>
+            <div className="muted">{semua.sesi} sesi dari {barisMisa.length} misa.</div>
           </div>
 
           <h2>Per Sesi</h2>
