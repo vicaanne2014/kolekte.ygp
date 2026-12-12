@@ -51,7 +51,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       </div>
       <Msg e={sp.e} />
 
-      <form method="GET" className="card filters" style={{ overflow: "visible" }}>
+      <form key={`${l}|${m}|${dari}|${sampai}`} method="GET" className="card filters" style={{ overflow: "visible" }}>
         <div className="f">
           <label htmlFor="l">Lingkungan</label>
           <select id="l" name="l" defaultValue={l}>

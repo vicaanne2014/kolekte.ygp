@@ -20,7 +20,7 @@ export default function FilterHasil(props: {
           <option value="misa">Misa</option>
         </select>
       </div>
-      {mode === "range" && <RentangTanggal dari={props.dari} sampai={props.sampai} />}
+      {mode === "range" && <RentangTanggal key={`${props.dari}|${props.sampai}`} dari={props.dari} sampai={props.sampai} />}
       {mode === "misa" && (
         <div className="f wide">
           <label htmlFor="misa">Misa</label>
