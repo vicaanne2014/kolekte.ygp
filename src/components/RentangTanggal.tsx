@@ -52,10 +52,21 @@ export default function RentangTanggal(props: { dari: string; sampai: string; bo
   };
   const ada = !!range?.from;
   return (
-    <div className="f" style={{ position: "relative", flexBasis: 230 }}>
+    <div className="f" style={{ position: "relative", flex: "1 1 280px" }}>
       <label>{props.label ?? "Rentang tanggal"}</label>
-      <button type="button" className="sec" style={{ width: "100%", textAlign: "left", whiteSpace: "nowrap" }} onClick={() => { setLangkah(0); setBuka((b) => !b); }}>
-        {ada ? tampil(range) : "Semua tanggal"}
+      <button
+        type="button"
+        onClick={() => { setLangkah(0); setBuka((b) => !b); }}
+        style={{
+          width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
+          padding: "9px 10px", fontSize: "1rem", fontWeight: 400, whiteSpace: "nowrap", textAlign: "left",
+          background: "#fff", color: "var(--fg)", border: "1px solid var(--line)", borderRadius: 8,
+        }}
+      >
+        <span>{ada ? tampil(range) : "Semua tanggal"}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" />
+        </svg>
       </button>
       <input type="hidden" name="dari" value={iso(range?.from)} />
       <input type="hidden" name="sampai" value={iso(range?.to ?? range?.from)} />
