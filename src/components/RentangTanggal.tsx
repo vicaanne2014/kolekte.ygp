@@ -52,9 +52,9 @@ export default function RentangTanggal(props: { dari: string; sampai: string; bo
   };
   const ada = !!range?.from;
   return (
-    <div className="f" style={{ position: "relative" }}>
+    <div className="f" style={{ position: "relative", flexBasis: 230 }}>
       <label>{props.label ?? "Rentang tanggal"}</label>
-      <button type="button" className="sec" style={{ width: "100%", textAlign: "left" }} onClick={() => { setLangkah(0); setBuka((b) => !b); }}>
+      <button type="button" className="sec" style={{ width: "100%", textAlign: "left", whiteSpace: "nowrap" }} onClick={() => { setLangkah(0); setBuka((b) => !b); }}>
         {ada ? tampil(range) : "Semua tanggal"}
       </button>
       <input type="hidden" name="dari" value={iso(range?.from)} />

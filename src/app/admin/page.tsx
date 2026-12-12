@@ -30,7 +30,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
 
   let query = db
     .from("kolekte_session")
-    .select("id,tanggal,kategori,status,grand_total,created_by_name,lingkungan(nama)")
+    .select("id,tanggal,misa_nama,kategori,status,grand_total,created_by_name,lingkungan(nama)")
     .order("tanggal", { ascending: false })
     .limit(500);
   if (l) query = query.eq("lingkungan_id", l);
