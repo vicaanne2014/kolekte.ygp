@@ -5,7 +5,6 @@ import Link from "next/link";
 import { labelTanggal } from "@/lib/jadwal-misa";
 import { filterLaporan, muatSesi, type LaporanSP } from "@/lib/laporan";
 import { KATEGORI_LABEL, KATEGORI_MISA, SECTIONS, STATUS_LABEL, rp } from "@/lib/kolekte";
-import RekapKantong from "@/components/RekapKantong";
 import FilterHasil from "@/components/FilterHasil";
 
 export const dynamic = "force-dynamic";
@@ -43,14 +42,6 @@ export default async function HasilAkhir({ searchParams }: { searchParams: Promi
   }
   const barisMisa = [...perMisa.values()].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || a.misa.localeCompare(b.misa));
   const barisLing = [...perLing.values()].sort((a, b) => a.urutan - b.urutan || a.nama.localeCompare(b.nama));
-
-  const rekap = SECTIONS.map(({ tipe, label }) => {
-    const m = new Map<number, number>();
-    for (const s of sessions)
-      for (const x of s.section ?? [])
-        if (x.tipe === tipe) for (const ln of x.section_line ?? []) m.set(ln.nilai, (m.get(ln.nilai) ?? 0) + ln.qty);
-    return { tipe, label, lines: [...m.entries()].map(([nilai, qty]) => ({ nilai, qty })) };
-  });
 
   const Kepala = ({ first, akhir = "Sesi" }: { first: React.ReactNode; akhir?: string }) => (
     <tr>
@@ -140,9 +131,6 @@ export default async function HasilAkhir({ searchParams }: { searchParams: Promi
               </tbody>
             </table>
           </div>
-
-          <h2>Rekap per Pecahan (per kantong)</h2>
-          <RekapKantong data={rekap} />
         </>
       )}
     </main>
