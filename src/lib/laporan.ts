@@ -28,7 +28,9 @@ export async function muatSesi(f: LaporanFilter): Promise<any[]> {
     .order("tanggal", { ascending: false })
     .limit(5000);
   if (f.mode === "range") q = q.gte("tanggal", f.dari).lte("tanggal", f.sampai);
-  if (f.mode === "misa") q = q.eq("misa_nama", f.misa);
-  const { data } = await q;
+  // Nama misa dicocokkan tanpa membedakan huruf besar/kecil (nama liturgi bisa tersimpan "Hari Minggu…" atau "HARI MINGGU…").
+  if (f.mode === "misa") q = q.ilike("misa_nama", f.misa.replace(/[%_\\]/g, "\\$&"));
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
   return (data ?? []) as any[];
 }

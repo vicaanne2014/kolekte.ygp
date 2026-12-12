@@ -1,14 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import { DayPicker, type DateRange } from "react-day-picker";
+import { id as localeId } from "react-day-picker/locale";
+import "react-day-picker/style.css";
 
 type Mode = "semua" | "range" | "misa";
+
+const dt = (t: string) => { const [y, m, d] = t.split("-").map(Number); return new Date(y, m - 1, d); };
+const iso = (d?: Date) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "");
+const fmt = (d?: Date) => (d ? d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "…");
+const tampil = (r?: DateRange) => `${fmt(r?.from)} – ${fmt(r?.to ?? r?.from)}`;
 
 // Filter Hasil Akhir: pilih satu cara saja — Rentang tanggal, atau Misa. "Semua" = tanpa filter.
 export default function FilterHasil(props: {
   mode: Mode; dari: string; sampai: string; misa: string; daftarMisa: string[]; excelBase: string;
 }) {
   const [mode, setMode] = useState<Mode>(props.mode);
+  const [buka, setBuka] = useState(false);
+  const [range, setRange] = useState<DateRange | undefined>({ from: dt(props.dari), to: dt(props.sampai) });
   return (
     <form method="GET" className="card filters">
       <div className="f">
@@ -20,16 +30,26 @@ export default function FilterHasil(props: {
         </select>
       </div>
       {mode === "range" && (
-        <>
-          <div className="f">
-            <label htmlFor="dari">Dari tanggal</label>
-            <input id="dari" name="dari" type="date" required defaultValue={props.dari} />
-          </div>
-          <div className="f">
-            <label htmlFor="sampai">Sampai tanggal</label>
-            <input id="sampai" name="sampai" type="date" required defaultValue={props.sampai} />
-          </div>
-        </>
+        <div className="f" style={{ position: "relative" }}>
+          <label>Rentang tanggal</label>
+          <button type="button" className="sec" style={{ width: "100%", textAlign: "left" }} onClick={() => setBuka((b) => !b)}>
+            {tampil(range)}
+          </button>
+          <input type="hidden" name="dari" value={iso(range?.from) || props.dari} />
+          <input type="hidden" name="sampai" value={iso(range?.to ?? range?.from) || props.sampai} />
+          {buka && (
+            <div style={{ position: "absolute", zIndex: 20, top: "100%", left: 0, background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 8, boxShadow: "0 8px 24px rgba(0,0,0,.15)" }}>
+              <DayPicker
+                mode="range"
+                locale={localeId}
+                selected={range}
+                onSelect={(r) => { setRange(r); if (r?.from && r?.to) setBuka(false); }}
+                defaultMonth={range?.from}
+                numberOfMonths={1}
+              />
+            </div>
+          )}
+        </div>
       )}
       {mode === "misa" && (
         <div className="f wide">

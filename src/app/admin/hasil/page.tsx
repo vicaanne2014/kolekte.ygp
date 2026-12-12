@@ -20,7 +20,10 @@ export default async function HasilAkhir({ searchParams }: { searchParams: Promi
   const { misa: auto } = await tentukanMisa();
   const f = filterLaporan(sp, auto.nama);
   const daftarMisa0 = await daftarNamaMisa();
-  const daftarMisa = daftarMisa0.includes(auto.nama) ? daftarMisa0 : [auto.nama, ...daftarMisa0];
+  // Satu entri per nama (tanpa membedakan huruf besar/kecil)
+  const unik = new Map<string, string>();
+  for (const n of [auto.nama, ...daftarMisa0]) if (!unik.has(n.toLowerCase())) unik.set(n.toLowerCase(), n);
+  const daftarMisa = [...unik.values()];
   const sessions = await muatSesi(f);
 
   const tambah = (m: Sum, s: any) => {
