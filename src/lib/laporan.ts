@@ -21,6 +21,9 @@ export function filterLaporan(sp: LaporanSP, bawaanMisa?: string): LaporanFilter
   return { mode, dari, sampai, misa };
 }
 
+export const normalisasiMisa = (n: string) =>
+  String(n ?? "").replace(/\s+/g, " ").trim().toLowerCase().replace(/^hari /, "");
+
 export async function muatSesi(f: LaporanFilter): Promise<any[]> {
   let q = db
     .from("kolekte_session")
@@ -28,9 +31,14 @@ export async function muatSesi(f: LaporanFilter): Promise<any[]> {
     .order("tanggal", { ascending: false })
     .limit(5000);
   if (f.mode === "range") q = q.gte("tanggal", f.dari).lte("tanggal", f.sampai);
-  // Nama misa dicocokkan tanpa membedakan huruf besar/kecil (nama liturgi bisa tersimpan "Hari Minggu…" atau "HARI MINGGU…").
-  if (f.mode === "misa") q = q.ilike("misa_nama", f.misa.replace(/[%_\\]/g, "\\$&"));
   const { data, error } = await q;
   if (error) throw new Error(error.message);
-  return (data ?? []) as any[];
+  const rows = (data ?? []) as any[];
+  // Nama misa dicocokkan di aplikasi dengan nama yang dinormalkan (huruf besar/kecil, spasi termasuk spasi khusus
+  // hasil salinan situs, dan awalan "Hari"), supaya perbedaan penulisan tidak membuat data tidak ketemu.
+  if (f.mode === "misa") {
+    const kunci = normalisasiMisa(f.misa);
+    return rows.filter((r) => normalisasiMisa(r.misa_nama) === kunci);
+  }
+  return rows;
 }

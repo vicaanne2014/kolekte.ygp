@@ -3,7 +3,7 @@ import { requireBo } from "@/lib/auth";
 import { daftarNamaMisa, tentukanMisa } from "@/lib/misa";
 import Link from "next/link";
 import { labelTanggal } from "@/lib/jadwal-misa";
-import { filterLaporan, muatSesi, type LaporanSP } from "@/lib/laporan";
+import { filterLaporan, muatSesi, normalisasiMisa, type LaporanSP } from "@/lib/laporan";
 import { KATEGORI_LABEL, KATEGORI_MISA, SECTIONS, STATUS_LABEL, rp } from "@/lib/kolekte";
 import FilterHasil from "@/components/FilterHasil";
 
@@ -22,9 +22,16 @@ export default async function HasilAkhir({ searchParams }: { searchParams: Promi
   const daftarMisa0 = await daftarNamaMisa();
   // Satu entri per nama (tanpa membedakan huruf besar/kecil)
   const unik = new Map<string, string>();
-  for (const n of [auto.nama, ...daftarMisa0]) if (!unik.has(n.toLowerCase())) unik.set(n.toLowerCase(), n);
+  for (const n of [auto.nama, ...daftarMisa0]) if (!unik.has(normalisasiMisa(n))) unik.set(normalisasiMisa(n), n);
   const daftarMisa = [...unik.values()];
   const sessions = await muatSesi(f);
+
+  // Bantuan saat filter Misa tidak menemukan apa pun: tampilkan nama misa yang benar-benar tersimpan.
+  let tersimpan: { total: number; nama: string[] } | null = null;
+  if (f.mode === "misa" && sessions.length === 0) {
+    const semuaSesi = await muatSesi({ ...f, mode: "semua" });
+    tersimpan = { total: semuaSesi.length, nama: [...new Set(semuaSesi.map((r) => String(r.misa_nama)))] };
+  }
 
   const tambah = (m: Sum, s: any) => {
     m.sesi++;
@@ -78,7 +85,15 @@ export default async function HasilAkhir({ searchParams }: { searchParams: Promi
       </p>
 
       {sessions.length === 0 ? (
-        <p className="muted">Tidak ada data untuk filter ini.</p>
+        <>
+          <p className="muted">Tidak ada data untuk filter ini.</p>
+          {tersimpan && (
+            <p className="muted">
+              Sesi di database: {tersimpan.total}. Nama misa tersimpan: {tersimpan.nama.length ? tersimpan.nama.map((n) => JSON.stringify(n)).join(", ") : "—"}.
+              Dicari: {JSON.stringify(f.misa)}.
+            </p>
+          )}
+        </>
       ) : (
         <>
           <div className="card">

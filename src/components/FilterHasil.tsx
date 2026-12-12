@@ -20,7 +20,7 @@ export default function FilterHasil(props: {
   const [buka, setBuka] = useState(false);
   const [range, setRange] = useState<DateRange | undefined>({ from: dt(props.dari), to: dt(props.sampai) });
   return (
-    <form method="GET" className="card filters">
+    <form method="GET" className="card filters" style={{ overflow: "visible" }}>
       <div className="f">
         <label htmlFor="mode">Filter berdasarkan</label>
         <select id="mode" name="mode" value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
