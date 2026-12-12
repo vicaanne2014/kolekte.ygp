@@ -71,7 +71,6 @@ export async function startSession(f: FormData) {
   const me = await requirePwa();
   // Tanggal, misa, dan kategori ditentukan server (bukan dari form).
   const { misa: m } = await tentukanMisa();
-  if (!m || !m.nama) back("/", "MISA_INVALID");
   const { data, error } = await db.rpc("open_session", {
     p_lingkungan: me.id,
     p_tanggal: m.tanggal,

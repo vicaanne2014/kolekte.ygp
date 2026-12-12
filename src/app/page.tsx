@@ -20,32 +20,31 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <h1>Isi Kolekte</h1>
       <div className="muted" style={{ marginBottom: 12 }}>Masuk sebagai <strong>{me.nama}</strong></div>
       <Msg e={e} />
-      {misa ? (
-        <form action={startSession} className="card">
-          <NameField label="Nama Anda (pembuat)" />
-
-          <label>Tanggal</label>
-          <input value={labelTanggal(misa.tanggal)} readOnly />
-
-          <label>Misa</label>
-          <input value={misa.nama || "Kalender liturgi tidak terjangkau"} readOnly />
-
-          {misa.kategori && (
-            <>
-              <label>Sabtu Sore / Minggu 1 / Minggu 2</label>
-              <input value={`${KATEGORI_LABEL[misa.kategori]} · ${misa.jam}`} readOnly />
-            </>
-          )}
-          {!misa.kategori && (<><label>Jam</label><input value={misa.jam} readOnly /></>)}
-
-          <div className="actions"><button type="submit" disabled={!misa.liturgiTersedia}>Lanjut</button></div>
-        </form>
-      ) : (
+      {!misa.terjadwal && (
         <div className="card">
-          <strong>Hari ini tidak ada jadwal misa.</strong>
-          {b && <div className="muted">Berikutnya: {b.kategori ? KATEGORI_LABEL[b.kategori] : "Jumat Pertama"} · {labelTanggal(b.tanggal)}, pukul {b.jam}</div>}
+          <strong>Hari ini di luar jadwal misa.</strong>
+          <div className="muted">Sementara tetap boleh diisi, dicatat sebagai misa hari ini.{b && <> Jadwal berikutnya: {b.kategori ? KATEGORI_LABEL[b.kategori] : "Jumat Pertama"} · {labelTanggal(b.tanggal)}, pukul {b.jam}.</>}</div>
         </div>
       )}
+      <form action={startSession} className="card">
+        <NameField label="Nama Anda (pembuat)" />
+
+        <label>Tanggal</label>
+        <input value={labelTanggal(misa.tanggal)} readOnly />
+
+        <label>Misa</label>
+        <input value={misa.nama} readOnly />
+
+        {misa.kategori && (
+          <>
+            <label>Sabtu Sore / Minggu 1 / Minggu 2</label>
+            <input value={`${KATEGORI_LABEL[misa.kategori]} · ${misa.jam}`} readOnly />
+          </>
+        )}
+        {misa.terjadwal && !misa.kategori && (<><label>Jam</label><input value={misa.jam} readOnly /></>)}
+
+        <div className="actions"><button type="submit">Lanjut</button></div>
+      </form>
       <p className="muted">Data dengan tanggal dan misa yang sama akan dilanjutkan, bukan dibuat ulang.</p>
     </main>
   );

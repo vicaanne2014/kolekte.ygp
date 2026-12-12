@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./admin";
-import { deteksiMisa, bulanDari, BULAN, type Kategori, type SlotMisa } from "./jadwal-misa";
+import { deteksiMisa, bulanDari, labelTanggal, BULAN, type Kategori, type SlotMisa } from "./jadwal-misa";
 import { liturgiPada } from "./liturgi";
 
 // Nama-nama misa yang pernah tercatat di sesi (terbaru dulu), untuk pilihan di Review/Hasil/Back Office.
@@ -18,22 +18,24 @@ export type MisaOtomatis = {
   jenis: "MINGGU" | "JUMAT_PERTAMA";
   jam: string;
   nama: string;
-  liturgiTersedia: boolean;
+  terjadwal: boolean; // false = di luar jadwal misa (sementara tetap diizinkan)
 };
 
-export async function tentukanMisa(): Promise<{ tanggal: string; misa: MisaOtomatis | null; berikutnya: SlotMisa | null }> {
+export async function tentukanMisa(): Promise<{ tanggal: string; misa: MisaOtomatis; berikutnya: SlotMisa | null }> {
   const d = deteksiMisa();
   const s = d.sekarang;
-  if (!s) return { tanggal: d.tanggal, misa: null, berikutnya: d.berikutnya };
-  let nama: string;
-  if (s.jenis === "JUMAT_PERTAMA") nama = `Jumat Pertama bulan ${BULAN[bulanDari(s.tanggal)]}`;
+  // Di luar jadwal: tetap boleh, dicatat sebagai misa hari ini tanpa kategori (sementara).
+  const tgl = s?.tanggal ?? d.tanggal;
+  let nama = "";
+  if (s?.jenis === "JUMAT_PERTAMA") nama = `Jumat Pertama bulan ${BULAN[bulanDari(s.tanggal)]}`;
   else {
-    const lit = await liturgiPada(s.liturgiTanggal);
+    const lit = await liturgiPada(s?.liturgiTanggal ?? d.tanggal).catch(() => null);
     nama = lit ? lit.nama.replace(/^Hari\s+/, "") : "";
   }
+  if (!nama) nama = `Misa ${labelTanggal(tgl)}`;
   return {
     tanggal: d.tanggal,
-    misa: { tanggal: s.tanggal, kategori: s.kategori, jenis: s.jenis, jam: s.jam, nama, liturgiTersedia: !!nama },
-    berikutnya: null,
+    misa: { tanggal: tgl, kategori: s?.kategori ?? null, jenis: s?.jenis ?? "MINGGU", jam: s?.jam ?? "", nama, terjadwal: !!s },
+    berikutnya: d.berikutnya,
   };
 }
