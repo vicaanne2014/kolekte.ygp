@@ -2,23 +2,22 @@ import Link from "next/link";
 import { db } from "@/lib/admin";
 import { requireBo } from "@/lib/auth";
 import { daftarNamaMisa } from "@/lib/misa";
-import { KATEGORI_LABEL, STATUS_LABEL, misaLabel, rp } from "@/lib/kolekte";
+import { STATUS_LABEL, misaLabel, rp } from "@/lib/kolekte";
 import Msg from "@/components/Msg";
+import RentangTanggal from "@/components/RentangTanggal";
+import { normalisasiMisa } from "@/lib/laporan";
 
 export const dynamic = "force-dynamic";
 
-const STATUS_SESI = ["IN_PROGRESS", "READY_FOR_REVIEW", "RETURNED", "CLOSED"];
 const UUID = /^[0-9a-f-]{36}$/i;
 const TGL = /^\d{4}-\d{2}-\d{2}$/;
 
-type SP = { q?: string; status?: string; l?: string; m?: string; dari?: string; sampai?: string; e?: string };
+type SP = { l?: string; m?: string; dari?: string; sampai?: string; e?: string };
 
-// Daftar sesi (lintas lingkungan): cari teks, filter status, lingkungan, misa, dan rentang tanggal.
+// Daftar sesi (lintas lingkungan): filter lingkungan, rentang tanggal, dan misa.
 export default async function AdminHome({ searchParams }: { searchParams: Promise<SP> }) {
   await requireBo();
   const sp = await searchParams;
-  const qRaw = (sp.q ?? "").trim();
-  const status = STATUS_SESI.includes(sp.status ?? "") ? sp.status! : "";
   const l = UUID.test(sp.l ?? "") ? sp.l! : "";
   const m = (sp.m ?? "").trim().slice(0, 80);
   const dari = TGL.test(sp.dari ?? "") ? sp.dari! : "";
@@ -34,24 +33,16 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     .select("id,tanggal,kategori,status,grand_total,created_by_name,lingkungan(nama)")
     .order("tanggal", { ascending: false })
     .limit(500);
-  if (status) query = query.eq("status", status);
   if (l) query = query.eq("lingkungan_id", l);
-  if (m) query = query.eq("misa_nama", m);
   if (dari) query = query.gte("tanggal", dari);
   if (sampai) query = query.lte("tanggal", sampai);
   const { data } = await query;
 
   let rows = (data ?? []) as any[];
-  if (qRaw) {
-    const q = qRaw.toLowerCase();
-    rows = rows.filter((s) =>
-      [s.lingkungan?.nama, s.misa_nama, KATEGORI_LABEL[s.kategori] ?? "", s.created_by_name, s.tanggal]
-        .join(" ").toLowerCase().includes(q)
-    );
-  }
+  if (m) rows = rows.filter((s) => normalisasiMisa(s.misa_nama) === normalisasiMisa(m));
   // Antrean "Siap direview" di paling atas
   rows.sort((a, b) => Number(b.status === "READY_FOR_REVIEW") - Number(a.status === "READY_FOR_REVIEW"));
-  const filtered = !!(qRaw || status || l || m || dari || sampai);
+  const filtered = !!(l || m || dari || sampai);
 
   return (
     <main className="wide">
@@ -60,18 +51,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       </div>
       <Msg e={sp.e} />
 
-      <form method="GET" className="card filters">
-        <div className="f wide">
-          <label htmlFor="q">Cari</label>
-          <input id="q" name="q" defaultValue={qRaw} placeholder="Lingkungan, misa, nama pembuat…" />
-        </div>
-        <div className="f">
-          <label htmlFor="status">Status</label>
-          <select id="status" name="status" defaultValue={status}>
-            <option value="">Semua</option>
-            {STATUS_SESI.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-          </select>
-        </div>
+      <form method="GET" className="card filters" style={{ overflow: "visible" }}>
         <div className="f">
           <label htmlFor="l">Lingkungan</label>
           <select id="l" name="l" defaultValue={l}>
@@ -79,20 +59,13 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             {daftarLing?.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}
           </select>
         </div>
-        <div className="f">
+        <RentangTanggal dari={dari} sampai={sampai} bolehKosong />
+        <div className="f wide">
           <label htmlFor="m">Misa</label>
           <select id="m" name="m" defaultValue={m}>
             <option value="">Semua</option>
-            {daftarMisa.map((x) => <option key={x} value={x}>{x}</option>)}
+            {[...new Map(daftarMisa.map((x) => [normalisasiMisa(x), x])).values()].map((x) => <option key={x} value={x}>{x}</option>)}
           </select>
-        </div>
-        <div className="f">
-          <label htmlFor="dari">Dari tanggal</label>
-          <input id="dari" name="dari" type="date" defaultValue={dari} />
-        </div>
-        <div className="f">
-          <label htmlFor="sampai">Sampai tanggal</label>
-          <input id="sampai" name="sampai" type="date" defaultValue={sampai} />
         </div>
         <div className="go">
           <button type="submit">Terapkan</button>
@@ -122,7 +95,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           </tbody>
         </table>
       </div>
-      <p className="muted">{rows.length} sesi{rows.length >= 500 && !qRaw ? " (maksimal 500 terbaru; persempit dengan filter)" : ""}.</p>
+      <p className="muted">{rows.length} sesi{rows.length >= 500 ? " (maksimal 500 terbaru; persempit dengan filter)" : ""}.</p>
     </main>
   );
 }
