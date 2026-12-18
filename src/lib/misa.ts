@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./admin";
-import { deteksiMisa, bulanDari, labelTanggal, BULAN, type Kategori, type SlotMisa } from "./jadwal-misa";
+import { deteksiMisa, slotPada, tambahHari, bulanDari, labelTanggal, BULAN, type Kategori, type SlotMisa } from "./jadwal-misa";
 import { liturgiPada } from "./liturgi";
 
 // Nama-nama misa yang pernah tercatat di sesi (terbaru dulu), untuk pilihan di Review/Hasil/Back Office.
@@ -21,21 +21,24 @@ export type MisaOtomatis = {
   terjadwal: boolean; // false = di luar jadwal misa (sementara tetap diizinkan)
 };
 
-export async function tentukanMisa(): Promise<{ tanggal: string; misa: MisaOtomatis; berikutnya: SlotMisa | null }> {
+// `pilih` = tanggal pilihan pengguna (YYYY-MM-DD). Kosong, tidak valid, atau di depan hari ini -> hari ini.
+export async function tentukanMisa(pilih?: string) {
   const d = deteksiMisa();
-  const s = d.sekarang;
-  // Di luar jadwal: tetap boleh, dicatat sebagai misa hari ini tanpa kategori (sementara).
-  const tgl = s?.tanggal ?? d.tanggal;
+  const hariIni = d.tanggal;
+  const sah = !!pilih && /^\d{4}-\d{2}-\d{2}$/.test(pilih) && !Number.isNaN(Date.parse(pilih)) && tambahHari(pilih, 0) === pilih;
+  const tanggal = sah && pilih! <= hariIni ? pilih! : hariIni;
+  const lain = tanggal !== hariIni;
+  // Untuk tanggal lain tidak ada "jam sekarang": Minggu 1 / Minggu 2 harus dipilih pengguna.
+  const s = lain ? slotPada(tanggal) : d.sekarang;
   let nama = "";
-  if (s?.jenis === "JUMAT_PERTAMA") nama = `Jumat Pertama bulan ${BULAN[bulanDari(s.tanggal)]}`;
+  if (s?.jenis === "JUMAT_PERTAMA") nama = `Jumat Pertama bulan ${BULAN[bulanDari(tanggal)]}`;
   else {
-    const lit = await liturgiPada(s?.liturgiTanggal ?? d.tanggal).catch(() => null);
+    const lit = await liturgiPada(s?.liturgiTanggal ?? tanggal).catch(() => null);
     nama = lit ? lit.nama.replace(/^Hari\s+/, "") : "";
   }
-  if (!nama) nama = `Misa ${labelTanggal(tgl)}`;
-  return {
-    tanggal: d.tanggal,
-    misa: { tanggal: tgl, kategori: s?.kategori ?? null, jenis: s?.jenis ?? "MINGGU", jam: s?.jam ?? "", nama, terjadwal: !!s },
-    berikutnya: d.berikutnya,
+  if (!nama) nama = `Misa ${labelTanggal(tanggal)}`;
+  const misa: MisaOtomatis = {
+    tanggal, kategori: s?.kategori ?? null, jenis: s?.jenis ?? "MINGGU", jam: s?.jam ?? "", nama, terjadwal: !!s,
   };
+  return { tanggal, hariIni, misa, berikutnya: lain ? (null as SlotMisa | null) : d.berikutnya };
 }

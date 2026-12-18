@@ -5,6 +5,7 @@ import { db } from "@/lib/admin";
 import { authClient, requireBo } from "@/lib/auth";
 import { isTipe } from "@/lib/kolekte";
 import { tentukanMisa } from "@/lib/misa";
+import { hariDari } from "@/lib/jadwal-misa";
 import { endPwaSession, requirePwa, startPwaSession } from "@/lib/pwa-auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -69,16 +70,23 @@ async function sectionsOwnedBy(ids: string[], lingkunganId: string) {
 
 export async function startSession(f: FormData) {
   const me = await requirePwa();
-  // Tanggal, misa, dan kategori ditentukan server (bukan dari form).
-  const { misa: m } = await tentukanMisa();
+  // Dari form hanya tanggal (dan Minggu 1/2); nama misa dan kategori lain ditentukan server.
+  const { misa: m } = await tentukanMisa(str(f, "tanggal"));
+  const kategori = hariDari(m.tanggal) === 0 && m.kategori ? str(f, "kategori") : m.kategori;
+  const asal = `/?tanggal=${m.tanggal}`;
+  if (hariDari(m.tanggal) === 0 && m.kategori && !["MINGGU_1", "MINGGU_2"].includes(kategori ?? "")) back(asal, "KATEGORI_INVALID");
+  // Sudah ada sesi pada tanggal + kategori itu? Pakai nama misa yang tersimpan, supaya dilanjutkan (tidak ganda)
+  // walau sumber kalender liturgi kini menuliskan namanya sedikit berbeda.
+  const q = db.from("kolekte_session").select("misa_nama").eq("lingkungan_id", me.id).eq("tanggal", m.tanggal);
+  const { data: ada } = await (kategori ? q.eq("kategori", kategori) : q.is("kategori", null)).limit(1);
   const { data, error } = await db.rpc("open_session", {
     p_lingkungan: me.id,
     p_tanggal: m.tanggal,
-    p_misa: m.nama,
-    p_kategori: m.kategori,
+    p_misa: ada?.[0]?.misa_nama ?? m.nama,
+    p_kategori: kategori,
     p_nama: str(f, "nama"),
   });
-  if (error || !data) back("/", error?.message ?? "SESSION_NOT_FOUND");
+  if (error || !data) back(asal, error?.message ?? "SESSION_NOT_FOUND");
   redirect(`/s/${data}`);
 }
 

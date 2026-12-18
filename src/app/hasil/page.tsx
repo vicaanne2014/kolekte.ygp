@@ -5,6 +5,7 @@ import { tentukanMisa } from "@/lib/misa";
 import { labelTanggal } from "@/lib/jadwal-misa";
 import { KATEGORI_LABEL, KATEGORI_MISA, SECTIONS, STATUS_LABEL, rp } from "@/lib/kolekte";
 import RekapKantong from "@/components/RekapKantong";
+import PilihTanggal from "@/components/PilihTanggal";
 
 export const dynamic = "force-dynamic";
 
@@ -12,19 +13,19 @@ export const dynamic = "force-dynamic";
 // Misa berjenis MINGGU dipecah per Sabtu Sore / Minggu 1 / Minggu 2, tetapi hanya kategori yang dibuat lingkungan ini
 // yang tampil. Jumat Pertama tanpa kolom kategori.
 // Laporan lintas lingkungan hanya ada di Back Office. Finalisasi (Closed) oleh Admin Keuangan.
-export default async function HasilPage() {
+export default async function HasilPage({ searchParams }: { searchParams: Promise<{ tanggal?: string }> }) {
   const me = await requirePwa();
 
-  // Langsung terdeteksi (sama dengan creator dan review): tanggal + misa otomatis, hanya data lingkungan ini.
-  const { misa } = await tentukanMisa();
+  // Sama dengan creator dan review: tanggal bawaan hari ini, misa mengikuti tanggal; hanya data lingkungan ini.
+  const { misa, hariIni } = await tentukanMisa((await searchParams).tanggal);
   const tanggal = misa.tanggal;
   const { data } = await db
     .from("kolekte_session")
-    .select("id,kategori,status,grand_total,section(tipe,status,subtotal,section_line(nilai,qty,nilai_baris))")
+    .select("id,kategori,misa_nama,status,grand_total,section(tipe,status,subtotal,section_line(nilai,qty,nilai_baris))")
     .eq("tanggal", tanggal)
-    .eq("misa_nama", misa.nama)
     .eq("lingkungan_id", me.id);
   const sessions: any[] = data ?? [];
+  const misaNama: string = sessions[0]?.misa_nama ?? misa.nama;
 
   // Hanya sesi yang benar-benar dibuat lingkungan ini yang tampil. Kategori yang tidak dibuat
   // (mis. Sabtu Sore/Minggu 2 milik lingkungan lain) tidak muncul, bahkan sebagai "Belum ada data".
@@ -53,17 +54,16 @@ export default async function HasilPage() {
       <div className="muted" style={{ marginBottom: 12 }}>{me.nama}</div>
 
       <div className="card">
-        <label>Tanggal</label>
-        <input value={labelTanggal(tanggal)} readOnly />
+        <PilihTanggal key={tanggal} nilai={tanggal} hariIni={hariIni} />
         <label>Misa</label>
-        <input value={misa.nama} readOnly />
+        <input value={misaNama} readOnly />
       </div>
 
       {sessions.length === 0 && <p className="muted">Belum ada data untuk misa dan tanggal ini.</p>}
 
       {sessions.length > 0 && (
         <>
-          <h2>{labelTanggal(tanggal)} · {misa.nama}</h2>
+          <h2>{labelTanggal(tanggal)} · {misaNama}</h2>
           <div className="card">
             <div className="row total" style={{ fontSize: "1.2rem" }}><span>Total {me.nama}</span><span>{rp(total)}</span></div>
             <div className="muted">

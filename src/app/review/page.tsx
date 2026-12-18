@@ -4,8 +4,7 @@ import { SECTIONS, STATUS_LABEL, rp, sesiNama } from "@/lib/kolekte";
 import { approveSections } from "@/app/actions";
 import { requirePwa } from "@/lib/pwa-auth";
 import { tentukanMisa } from "@/lib/misa";
-import { labelTanggal } from "@/lib/jadwal-misa";
-import { KATEGORI_LABEL } from "@/lib/kolekte";
+import PilihTanggal from "@/components/PilihTanggal";
 import EditLink from "@/components/EditLink";
 import LinesTable from "@/components/LinesTable";
 import ReviewForm, { type ReviewItem } from "@/components/ReviewForm";
@@ -13,7 +12,7 @@ import Msg from "@/components/Msg";
 
 export const dynamic = "force-dynamic";
 
-// Alur reviewer: misa/tanggal otomatis sama dengan creator (hanya baca) → isi nama → daftar detail → centang semua → approve (atau edit dulu).
+// Alur reviewer: pilih tanggal (bawaan hari ini), misa mengikuti → isi nama → daftar detail → centang semua → approve (atau edit dulu).
 export default async function ReviewPage({
   searchParams,
 }: {
@@ -23,22 +22,18 @@ export default async function ReviewPage({
   const sp = await searchParams;
   const nama = (sp.nama ?? "").trim();
 
-  // Sama dengan creator: tanggal dan misa ditentukan otomatis dari hari/jam + kalender liturgi.
-  const { misa } = await tentukanMisa();
+  // Sama dengan creator: tanggal bawaan hari ini, misa mengikuti tanggal.
+  const { misa, hariIni } = await tentukanMisa(sp.tanggal);
   const tanggal = misa.tanggal;
-  const misaOtomatis = misa.nama;
-  const ready = true; // langsung terdeteksi: daftar tampil tanpa menekan tombol
 
-  let sessions: any[] = [];
-  if (ready) {
-    const base = db
-      .from("kolekte_session")
-      .select("id,kategori,misa_nama,section(id,tipe,status,subtotal,created_by_name,section_line(nilai,qty,nilai_baris))")
-      .eq("tanggal", tanggal)
-      .eq("lingkungan_id", me.id);
-    const { data } = await base.eq("misa_nama", misaOtomatis).order("created_at");
-    sessions = data ?? [];
-  }
+  // Disaring per tanggal saja, supaya data tetap ketemu walau nama perayaan tersimpan sedikit berbeda.
+  const { data } = await db
+    .from("kolekte_session")
+    .select("id,kategori,misa_nama,section(id,tipe,status,subtotal,created_by_name,section_line(nilai,qty,nilai_baris))")
+    .eq("tanggal", tanggal)
+    .eq("lingkungan_id", me.id)
+    .order("created_at");
+  const sessions: any[] = data ?? [];
 
   const items: ReviewItem[] = [];
   const others: { key: string; title: string; status: string }[] = [];
@@ -61,7 +56,7 @@ export default async function ReviewPage({
       });
     }
 
-  const misaNama = sessions[0] ? sessions[0].misa_nama ?? "" : "";
+  const misaNama: string = sessions[0]?.misa_nama ?? misa.nama;
 
   return (
     <main>
@@ -71,20 +66,18 @@ export default async function ReviewPage({
       <Msg e={sp.e} ok={sp.ok} />
 
       <div className="card">
-        <label>Tanggal</label>
-        <input value={labelTanggal(tanggal)} readOnly />
+        <PilihTanggal key={tanggal} nilai={tanggal} hariIni={hariIni} />
         <label>Misa</label>
-        <input value={misaOtomatis} readOnly />
-        {misa.kategori && <div className="muted" style={{ marginTop: 6 }}>Terdeteksi: {KATEGORI_LABEL[misa.kategori]} · {misa.jam}</div>}
+        <input value={misaNama} readOnly />
       </div>
 
-      {ready && sessions.length === 0 && <p className="muted">Belum ada data untuk misa dan tanggal ini.</p>}
+      {sessions.length === 0 && <p className="muted">Belum ada data untuk misa dan tanggal ini.</p>}
 
-      {ready && sessions.length > 0 && (
+      {sessions.length > 0 && (
         <>
           <h2>{tanggal} · {misaNama}</h2>
           {items.length > 0 ? (
-            <ReviewForm action={approveSections} items={items} nama={nama} tanggal={tanggal} misa={misaOtomatis} />
+            <ReviewForm key={tanggal} action={approveSections} items={items} nama={nama} tanggal={tanggal} misa={misaNama} />
           ) : (
             <p className="muted">Tidak ada bagian yang menunggu review.</p>
           )}
